@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>السيرة والعالم</title>
+<meta name="description" content="خريطة تفاعلية تعرض السيرة النبوية وما كان يجري في العالم من حولها، سنة بسنة من 565 إلى 661م">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and reverent
+   IDEA an old navigator's chart: Mecca at the centre, the empires around it, lit year by year
+   PICTURE a deep-sea map field with glowing region nodes, routes to Mecca and event labels
+   COLOUR map fixed deep teal at night; page white or ink; one colour per region, turquoise for the Sira
+   TYPE Amiri for titles and the year, IBM Plex Sans Arabic for text
+   LAYOUT title, map full width, year readout and slider, region cards, threads; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d141b);--ink:light-dark(#14213d,#e8edf4);--mut:light-dark(#5a6678,#9aa7b8);--line:light-dark(#dfe4ea,#26313f);--pan:light-dark(#f2f6f7,#151e28);--sea:#0b2830;--sea2:#103944;--s:#34c6c9;--r:#ff7a6b;--p:#86a6ff;--h:#f0b94a;--e:#b9c6d6;--a:#ec86c7;--t:light-dark(#0b7a84,#34c6c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Amiri,"Times New Roman",serif;line-height:1.15;margin:0;text-wrap:balance}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-bottom:12px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+</style>
+<header class="band"><div class="wrap top">
+<div><h1>السيرة النبوية والعالم من حولها</h1>
+<p>اختر سنة، وشاهد ما كان يجري في مكة والمدينة، وفي الروم وفارس والحبشة وأوروبا والشرق، في اللحظة نفسها.</p></div>
+</div></header>
+
+<style>
+.mapband{position:relative;background:var(--sea);color:#eaf3f4;padding:0}
+.map{position:relative;max-width:1240px;margin:0 auto;aspect-ratio:1000/560;max-height:78svh}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.node{transition:r .4s,opacity .4s}
+.halo{transform-box:fill-box;transform-origin:center;animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(2.6)}}
+.tag{position:absolute;transform:translate(50%,-50%);width:max-content;max-width:min(240px,26vw);background:rgba(6,24,30,.86);border:1px solid var(--c);border-radius:8px;padding:6px 10px;font-size:14px;line-height:1.4;color:#f2f7f8;pointer-events:none;transition:opacity .3s}
+.tag b{display:block;color:var(--c);font-size:13px;font-weight:500}
+.hud{position:absolute;z-index:2;top:14px;right:max(2vw,14px);text-align:right}
+.hud .y{font-family:Amiri,serif;font-size:clamp(40px,7vw,80px);font-weight:700;line-height:1}
+.hud .y small{font-size:.4em;font-weight:400;opacity:.75}
+.hud .m{font-size:clamp(13px,1.5vw,16px);opacity:.9}
+@media(max-width:640px){.tag{display:none}.map{aspect-ratio:1000/620;max-height:none}.hud{position:static;display:flex;gap:14px;align-items:center;padding:12px 16px 0}.hud .m{line-height:1.5}}
+.mlist{display:none;list-style:none;margin:0;padding:4px max(4vw,16px) 16px;font-size:15px}
+.mlist li{display:flex;gap:8px;align-items:baseline;padding:4px 0}
+.mlist i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+@media(max-width:640px){.mlist{display:block}}
+</style>
+<section class="mapband" aria-label="خريطة العالم في السنة المختارة">
+<div class="hud" aria-live="polite"><div class="y" id="bigY"></div><div class="m" id="meta"></div></div>
+<div class="map" id="map">
+<svg id="svg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg>
+<div id="tags"></div>
+</div>
+<ul class="mlist" id="mlist"></ul>
+</section>
+
+<style>
+.ctl{display:grid;gap:12px;padding-top:16px;padding-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.play{min-height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--t);color:var(--bg);font-weight:700}
+.step button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--pan);font-size:20px}
+.track{position:relative;padding-top:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--grad)}
+input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:var(--grad)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid var(--bg)}
+.eras{display:flex;flex-wrap:wrap;gap:8px}
+.eras button{min-height:44px;padding:4px 14px;border-radius:22px;border:1px solid var(--line);background:var(--pan);font-size:15px}
+.eras button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px}
+.eras button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ticks{position:relative;height:20px;font-size:13px;color:var(--mut);margin:0 14px}
+.ticks span{position:absolute;transform:translateX(50%);white-space:nowrap}
+</style>
+<section class="band ctl wrap" aria-label="التحكم">
+<div class="row">
+<button class="play" id="play">▶ جولة في المحطات</button>
+<span class="row step"><button id="prev" aria-label="السنة السابقة">›</button><button id="next" aria-label="السنة التالية">‹</button></span>
+<span id="eraName" style="color:var(--mut)"></span>
+</div>
+<div class="track"><input type="range" id="yr" min="565" max="661" value="614" dir="rtl" aria-label="السنة الميلادية">
+<div class="ticks" id="ticks"></div></div>
+<div class="eras" id="eras"></div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--pan);border-radius:10px;padding:14px 16px;border-top:4px solid var(--c)}
+.card h3{font-size:21px}
+.card h3 i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-inline-end:8px;vertical-align:middle}
+.ruler{font-size:14px;color:var(--mut);margin:2px 0 8px}
+.ev{margin:0 0 8px}.ev b{display:block}.ev span{font-size:15px}
+.near{font-size:14.5px;color:var(--mut);margin:0}
+.near button{background:none;border:0;padding:0;color:var(--t);text-decoration:underline;font-size:14.5px;text-align:start}
+.card.sira{grid-column:1/-1;background:color-mix(in srgb,var(--t) 10%,var(--bg))}
+.card.sira h3{font-size:26px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:8px"><div class="wrap cards" id="cards"></div></section>
+
+<style>
+.threads{background:color-mix(in srgb,var(--t) 9%,var(--bg))}
+.threads h2{font-size:clamp(28px,4vw,40px)}
+.threads .wrap>p{color:var(--mut);margin:6px 0 18px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.th{background:var(--bg);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.th h3{font-size:22px}.th p{margin:0}
+.yrs{display:flex;flex-wrap:wrap;gap:6px}
+.yrs button{min-height:40px;padding:4px 12px;border-radius:20px;border:1px solid var(--t);background:none;color:var(--t);font-size:14.5px;white-space:nowrap}
+.note{font-size:14px;color:var(--mut);max-width:80ch}
+</style>
+<section class="band threads"><div class="wrap">
+<h2>خيوط متوازية تربط مكة بالعالم</h2>
+<p>خمس قصص يتقاطع فيها ما يجري في الجزيرة العربية مع ما يجري في الإمبراطوريات من حولها. اضغط على السنة لتراها على الخريطة.</p>
+<div class="tgrid" id="threads"></div>
+</div></section>
+
+<footer class="band"><div class="wrap note">
+<p>عن التواريخ: السنوات الميلادية لأحداث السيرة قبل الهجرة تقريبية، ففي بعضها خلاف معروف، كتاريخ الإسراء والمعراج ويوم ذي قار. والسنة الهجرية المذكورة هي التي تبدأ في تلك السنة الميلادية. الخريطة رسم توضيحي للمواقع النسبية وليست خريطة جغرافية دقيقة.</p>
+</div></footer>
+
+<script>
+{
+const LANES=[
+ {k:'s',sn:'مكة والمدينة',n:'السيرة والجزيرة',x:520,y:360,m:'مكة والمدينة'},
+ {k:'r',sn:'الروم',n:'الروم (بيزنطة)',x:400,y:150,m:'القسطنطينية'},
+ {k:'p',sn:'فارس',n:'فارس (الساسانيون)',x:650,y:220,m:'المدائن'},
+ {k:'h',sn:'الحبشة',n:'الحبشة واليمن',x:420,y:470,m:'أكسوم وصنعاء'},
+ {k:'e',sn:'أوروبا',n:'أوروبا',x:170,y:120,m:'روما وممالك الغرب'},
+ {k:'a',sn:'الشرق',n:'الهند والصين واليابان',x:870,y:280,m:'تشانغآن وقنوج'}
+];
+const ERAS=[
+ {a:565,b:609,n:'قبل البعثة',c:'#c9b48a'},
+ {a:610,b:621,n:'العهد المكي',c:'#34c6c9'},
+ {a:622,b:632,n:'العهد المدني',c:'#0b7a84'},
+ {a:633,b:661,n:'الخلافة الراشدة',c:'#86a6ff'}
+];
+const EV=[
+['s',570,'عام الفيل ومولد النبي ﷺ','أبرهة يزحف على مكة بالفيل ثم يرتد جيشه، وفي العام نفسه يولد محمد ﷺ يتيم الأب في بني هاشم.'],
+['s',576,'وفاة أمه آمنة','تموت بالأبواء وهو في السادسة، فيكفله جده عبد المطلب.'],
+['s',578,'وفاة عبد المطلب','ينتقل وهو في الثامنة إلى كفالة عمه أبي طالب.'],
+['s',582,'رحلة الشام ولقاء بحيرا','يرافق عمه في تجارة إلى بُصرى، صبياً في الثانية عشرة.'],
+['s',590,'حلف الفضول','يشهد شاباً حلفاً تتعاهد فيه بطون من قريش على نصرة المظلوم.'],
+['s',595,'زواجه من خديجة رضي الله عنها','بعد أن خرج بتجارتها إلى الشام، وقد عُرف بين قومه بالصادق الأمين.'],
+['s',605,'بناء الكعبة ووضع الحجر الأسود','تختلف القبائل على وضع الحجر، فيضعه على ثوب تحمله القبائل معاً ثم يضعه بيده.'],
+['s',610,'البعثة في غار حراء','ينزل عليه أول الوحي «اقرأ» وهو في الأربعين.'],
+['s',613,'الجهر بالدعوة','بعد قرابة ثلاث سنين من الدعوة السرية.'],
+['s',615,'الهجرة الأولى إلى الحبشة','يخرج عدد من الصحابة فراراً بدينهم إلى النجاشي.'],
+['s',616,'حصار شعب أبي طالب','مقاطعة قريش لبني هاشم قرابة ثلاث سنين.'],
+['s',619,'عام الحزن','وفاة خديجة وأبي طالب، ثم رحلة الطائف.'],
+['s',621,'الإسراء والمعراج وبيعة العقبة الأولى','وفي تاريخ الإسراء خلاف؛ وتبدأ صلة الأنصار من يثرب.'],
+['s',622,'الهجرة إلى المدينة','يصل إلى يثرب، ومنها يبدأ التاريخ الهجري، وتُكتب وثيقة المدينة.'],
+['s',624,'غزوة بدر','السنة 2هـ: أول مواجهة كبرى مع قريش.'],
+['s',625,'غزوة أحد','السنة 3هـ.'],
+['s',627,'غزوة الخندق (الأحزاب)','السنة 5هـ: تحالف القبائل يحاصر المدينة ثم ينصرف.'],
+['s',628,'صلح الحديبية ورسائل الملوك','السنة 6هـ: هدنة مع قريش، ثم كتب إلى هرقل وكسرى والمقوقس والنجاشي. وفيها أو بعدها فتح خيبر.'],
+['s',629,'غزوة مؤتة','السنة 8هـ: أول صدام مع جيش الروم وحلفائهم.'],
+['s',630,'فتح مكة، ثم حنين وتبوك','السنة 8هـ ثم 9هـ: تبوك آخر غزواته، نحو حدود الروم.'],
+['s',631,'عام الوفود','وفود القبائل تأتي المدينة من أنحاء الجزيرة.'],
+['s',632,'حجة الوداع ووفاته ﷺ','السنة 10–11هـ. يُبايع أبو بكر خليفة وتبدأ حروب الردة.'],
+['s',634,'خلافة عمر بن الخطاب','بعد وفاة أبي بكر رضي الله عنه.'],
+['s',637,'فتح بيت المقدس','يتسلمها عمر ويكتب العهدة العمرية لأهلها (637–638).'],
+['s',639,'اعتماد التقويم الهجري','يجعل عمر الهجرة مبدأً لتأريخ الدولة.'],
+['s',644,'استشهاد عمر وخلافة عثمان',''],
+['s',650,'جمع المصحف','يجمع عثمان الناس على مصحف واحد ويرسل نسخه إلى الأمصار.'],
+['s',656,'خلافة علي بن أبي طالب','بعد مقتل عثمان، وتبدأ الفتنة.'],
+['s',661,'نهاية الخلافة الراشدة','استشهاد علي، وقيام الدولة الأموية في دمشق.'],
+['r',565,'وفاة جستنيان','بعد أن بنى آيا صوفيا واستعاد إيطاليا وأنهك الخزينة بالحروب.'],
+['r',582,'موريس إمبراطوراً','قائد عسكري يعيد ترتيب الجبهة الشرقية.'],
+['r',602,'انقلاب فوكاس ومقتل موريس','يتخذه كسرى الثاني ذريعة لحرب كبرى تدوم 26 سنة.'],
+['r',610,'هرقل يطيح بفوكاس','يتولى العرش في السنة التي بدأ فيها الوحي.'],
+['r',622,'هرقل يبدأ هجومه المضاد','يخرج بنفسه إلى أرض فارس في عام الهجرة نفسه.'],
+['r',626,'حصار القسطنطينية','الآفار والفرس يحاصرون العاصمة فتصمد.'],
+['r',627,'معركة نينوى','هرقل يهزم الفرس في ديسمبر 627: «وهم من بعد غلبهم سيغلبون».'],
+['r',630,'هرقل يعيد الصليب إلى القدس','نصر يبدو تاماً، لكن الدولة منهكة.'],
+['r',636,'معركة اليرموك','يخسر الروم الشام نهائياً.'],
+['r',641,'وفاة هرقل','قبل أن يرى نهاية سقوط مصر.'],
+['r',642,'خسارة مصر','المسلمون يدخلون الإسكندرية بقيادة عمرو بن العاص.'],
+['p',579,'وفاة كسرى أنوشروان','أشهر ملوك الساسانيين، ويخلفه ابنه هرمز الرابع.'],
+['p',590,'كسرى الثاني (أبرويز)','يستعيد عرشه من بهرام جوبين بمساعدة الإمبراطور موريس.'],
+['p',609,'يوم ذي قار','العرب يهزمون جيشاً فارسياً، وفي تاريخه خلاف (604–611).'],
+['p',614,'الفرس يأخذون القدس','ويحملون الصليب إلى المدائن، وفي هذه الحقبة نزلت «غُلبت الروم».'],
+['p',619,'الفرس يحتلون مصر','ذروة توسع الساسانيين: من مصر إلى أبواب القسطنطينية.'],
+['p',628,'مقتل كسرى الثاني','بعد أن مزّق كتاب النبي ﷺ، يقتله ابنه شيرويه وتُعقد الهدنة مع الروم.'],
+['p',630,'فوضى العرش','قرابة عشرة ملوك وملكات في أربع سنين، منهم بوران بنت كسرى.'],
+['p',632,'يزدجرد الثالث','آخر الأكاسرة، يتولى في سنة وفاة النبي ﷺ.'],
+['p',636,'معركة القادسية','سعد بن أبي وقاص يهزم جيش رستم (636–637)، ثم تسقط المدائن.'],
+['p',642,'معركة نهاوند','«فتح الفتوح»، وتنتهي بعدها مقاومة الفرس المنظمة.'],
+['p',651,'مقتل يزدجرد','نهاية الدولة الساسانية بعد أربعة قرون.'],
+['h',570,'حملة أبرهة','نائب الحبشة على اليمن يخرج لهدم الكعبة.'],
+['h',575,'الفرس يطردون الأحباش من اليمن','بطلب سيف بن ذي يزن، ويصير اليمن ولاية فارسية (تقريباً).'],
+['h',615,'النجاشي يؤوي المسلمين','ملك أكسوم أصحمة يرفض تسليمهم لوفد قريش.'],
+['h',628,'باذان والي اليمن يُسلم','والي كسرى على اليمن يُسلم بعد مقتل كسرى.'],
+['h',630,'وفاة النجاشي','يصلي عليه النبي ﷺ صلاة الغائب.'],
+['e',568,'اللومبارد يغزون إيطاليا','تتمزق إيطاليا بعد سنوات قليلة من استعادة جستنيان لها.'],
+['e',590,'البابا غريغوري الكبير','يقود روما ويرسل البعثات التبشيرية (590–604).'],
+['e',597,'بعثة أوغسطين إلى إنجلترا','بداية تنصير الأنجلوساكسون في كنت.'],
+['e',613,'كلوتير الثاني يوحّد الفرنجة','ممالك الفرنجة تحت ملك واحد.'],
+['e',625,'دفينة ساتن هو','قبر سفينة ملكي في إنجلترا يكشف ثراء ممالكها الصغيرة (تقريباً).'],
+['e',629,'داغوبرت الأول','آخر ملوك الميروفنجيين الأقوياء.'],
+['e',654,'قانون القوط الغربيين','قانون موحد في إسبانيا قبل الفتح الإسلامي بنصف قرن.'],
+['a',581,'قيام أسرة سوي','في الصين، في العام الذي كان فيه النبي ﷺ صبياً في الحادية عشرة.'],
+['a',589,'سوي توحّد الصين','بعد قرابة ثلاثة قرون من الانقسام.'],
+['a',604,'دستور الأمير شوتوكو','وثيقة السبع عشرة مادة في اليابان.'],
+['a',606,'هارشا يحكم شمال الهند','آخر إمبراطوريات الشمال الهندي الكبرى (606–647).'],
+['a',618,'قيام أسرة تانغ','قبل الهجرة بأربع سنين، وستصبح أقوى دولة في شرق آسيا.'],
+['a',626,'تانغ تايتسونغ','يتولى بعد حادثة بوابة شوانوو، ويحكم حتى 649.'],
+['a',629,'رحلة شوانزانغ إلى الهند','راهب صيني يسافر إلى الهند ويعود بعد 16 سنة.'],
+['a',635,'النساطرة في تشانغآن','بعثة مسيحية من فارس تصل عاصمة تانغ.'],
+['a',645,'إصلاحات تايكا','اليابان تبني دولتها على نموذج تانغ.'],
+['a',651,'أول سفارة عربية إلى الصين','يرسلها عثمان إلى بلاط تانغ بحسب السجلات الصينية.']
+];
+const RUL={
+ r:[[565,578,'جستين الثاني'],[578,582,'تيبيريوس الثاني'],[582,602,'موريس'],[602,610,'فوكاس'],[610,641,'هرقل'],[641,661,'قنسطانز الثاني']],
+ p:[[565,579,'كسرى الأول أنوشروان'],[579,590,'هرمز الرابع'],[590,628,'كسرى الثاني أبرويز'],[628,632,'صراع على العرش'],[632,651,'يزدجرد الثالث'],[651,661,'زالت الدولة']],
+ h:[[565,575,'اليمن تحت حكم الحبشة'],[575,628,'اليمن ولاية فارسية'],[628,661,'اليمن جزء من الدولة الإسلامية']],
+ e:[[565,661,'ممالك متفرقة: الفرنجة، القوط، اللومبارد، الأنجلوساكسون']],
+ a:[[565,581,'الصين منقسمة'],[581,618,'الصين: أسرة سوي'],[618,661,'الصين: أسرة تانغ']]
+};
+
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Y0=565,Y1=661,$=id=>document.getElementById(id);
+const svg=$('svg'),yr=$('yr');
+let year=614,timer=null;
+
+/* slider gradient by era */
+const pc=y=>((y-Y0)/(Y1-Y0)*100).toFixed(2)+'%';
+yr.style.setProperty('--grad','linear-gradient(to left,'+ERAS.map(e=>`${e.c} ${pc(e.a)},${e.c} ${pc(Math.min(e.b+1,Y1))}`).join(',')+')');
+$('ticks').innerHTML=[565,590,610,622,632,661].map(y=>`<span style="right:${pc(y)}">${AR(y)}</span>`).join('');
+$('eras').innerHTML=ERAS.map((e,i)=>`<button data-i="${i}" aria-pressed="false"><i style="background:${e.c}"></i>${e.n} <small>${AR(e.a)}–${AR(e.b)}</small></button>`).join('');
+
+/* static map layer */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+let base=`<defs><radialGradient id="gl"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="sea" cx="52%" cy="60%" r="70%"><stop offset="0" stop-color="#14505c"/><stop offset="1" stop-color="#0b2830"/></radialGradient></defs>
+<rect width="1000" height="560" fill="url(#sea)"/>`;
+for(let i=0;i<140;i++)base+=`<circle cx="${(rnd()*1000).toFixed(0)}" cy="${(rnd()*560).toFixed(0)}" r="${(rnd()*1.4+.4).toFixed(1)}" fill="#cfe9ea" opacity="${(rnd()*.35+.1).toFixed(2)}"/>`;
+for(let r=90;r<=450;r+=90)base+=`<circle cx="520" cy="360" r="${r}" fill="none" stroke="#cfe9ea" stroke-opacity=".08" stroke-dasharray="2 6"/>`;
+const C=LANES[0],RT={};
+LANES.slice(1).forEach(l=>{const mx=(l.x+C.x)/2+(l.y-C.y)*.18,my=(l.y+C.y)/2-(l.x-C.x)*.18;
+ RT[l.k]=`M${C.x},${C.y} Q${mx},${my} ${l.x},${l.y}`;base+=`<path d="${RT[l.k]}" fill="none" stroke="var(--${l.k})" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 7"/>`;});
+LANES.forEach(l=>{base+=`<circle cx="${l.x}" cy="${l.y}" r="70" fill="url(#gl)"/>`;});
+
+const draw=()=>{
+ const MW=$('map').clientWidth,nar=MW<640,f1=nar?Math.max(19,15*1000/MW):19;
+ let o=base;
+ LANES.forEach(l=>{const has=EV.some(e=>e[0]===l.k&&e[1]===year),big=l.k==='s'?16:12;
+  if(has&&l.k!=='s')o+=`<path d="${RT[l.k]}" fill="none" stroke="var(--${l.k})" stroke-width="3"/>`;
+  if(has)o+=`<circle class="halo" cx="${l.x}" cy="${l.y}" r="${big+4}" fill="var(--${l.k})"/>`;
+  o+=`<circle class="node" cx="${l.x}" cy="${l.y}" r="${has?big+4:big-3}" fill="var(--${l.k})" opacity="${has?1:.55}" stroke="#0b2830" stroke-width="3"/>`;
+  const ly=l.y+(l.k==='h'?(nar?f1+24:44):-(nar?f1:30));
+  o+=`<text x="${l.x}" y="${ly}" text-anchor="middle" font-size="${f1.toFixed(0)}" font-weight="700" fill="var(--${l.k})" style="paint-order:stroke;stroke:#0b2830;stroke-width:${nar?8:5}px;font-family:'IBM Plex Sans Arabic',sans-serif">${esc(nar?l.sn:l.n)}</text>`;
+  if(!nar)
+  o+=`<text x="${l.x}" y="${ly+(l.k==='h'?22:-22)}" text-anchor="middle" font-size="14" fill="#cfe9ea" opacity=".75" style="paint-order:stroke;stroke:#0b2830;stroke-width:4px;font-family:'IBM Plex Sans Arabic',sans-serif">${esc(l.m)}</text>`;});
+ svg.innerHTML=o;
+ /* html tags for events */
+ const W=$('map').clientWidth,H=$('map').clientHeight,sc=Math.min(W/1000,H/560),ox=(W-1000*sc)/2,oy=(H-560*sc)/2;
+ const off={s:[0,62],r:[-150,40],p:[0,88],h:[-170,0],e:[0,78],a:[-10,90]};
+ $('tags').innerHTML=LANES.map(l=>{const ev=EV.filter(e=>e[0]===l.k&&e[1]===year);if(!ev.length)return'';
+  const px=ox+(l.x+off[l.k][0])*sc,py=oy+(l.y+off[l.k][1])*sc;
+  return `<div class="tag" style="--c:var(--${l.k});right:${(W-px).toFixed(0)}px;top:${py.toFixed(0)}px"><b>${esc(l.n)}</b>${ev.map(e=>esc(e[2])).join('، ')}</div>`;}).join('');
+};
+const ro=new ResizeObserver(draw);ro.observe($('map'));
+
+const yrs=n=>n===1?'بسنة':n===2?'بسنتين':`بـ${AR(n)} ${n<=10?'سنوات':'سنة'}`;
+const hijri=y=>y>=622?`السنة ${AR(y-621)} للهجرة`:`قبل الهجرة ${yrs(622-y)}`;
+const age=y=>y<570?`قبل مولده ﷺ ${yrs(570-y)}`:y===570?'عام مولده ﷺ':y<=632?`عمره ﷺ نحو ${AR(y-570)} سنة`:`بعد وفاته ﷺ ${yrs(y-632)}`;
+const eraOf=y=>ERAS.find(e=>y>=e.a&&y<=e.b);
+const ruler=(k,y)=>{const L=RUL[k]||[],r=L.find(r=>y>=r[0]&&y<r[1])||L[L.length-1];return r?r[2]:''};
+
+const render=()=>{
+ yr.value=year;
+ $('bigY').innerHTML=`${AR(year)}<small> م</small>`;
+ $('meta').innerHTML=`${hijri(year)}<br>${age(year)}`;
+ const er=eraOf(year);$('eraName').textContent=er.n;
+ document.querySelectorAll('#eras button').forEach((b,i)=>b.setAttribute('aria-pressed',ERAS[i]===er));
+ $('cards').innerHTML=LANES.map(l=>{
+  const here=EV.filter(e=>e[0]===l.k&&e[1]===year);
+  let body=here.map(e=>`<p class="ev"><b>${esc(e[2])}</b>${e[3]?`<span>${esc(e[3])}</span>`:''}</p>`).join('');
+  if(!here.length){const lane=EV.filter(e=>e[0]===l.k),pv=lane.filter(e=>e[1]<year).pop(),nx=lane.find(e=>e[1]>year);
+   body=`<p class="near">لا حدث بارزاً هذه السنة.`+(pv?` السابق: <button data-y="${pv[1]}">${esc(pv[2])} (${AR(pv[1])})</button>.`:'')+(nx?` التالي: <button data-y="${nx[1]}">${esc(nx[2])} (${AR(nx[1])})</button>.`:'')+`</p>`;}
+  const ru=l.k==='s'?'':ruler(l.k,year);
+  return `<article class="card${l.k==='s'?' sira':''}" style="--c:var(--${l.k==='s'?'t':l.k})"><h3><i></i>${l.n}</h3>${ru?`<div class="ruler">${l.k==='r'||l.k==='p'?'الحاكم: ':''}${esc(ru)}</div>`:''}${body}</article>`;}).join('');
+ $('mlist').innerHTML=LANES.flatMap(l=>EV.filter(e=>e[0]===l.k&&e[1]===year).map(e=>`<li style="--c:var(--${l.k})"><i></i><span><b>${esc(l.sn)}:</b> ${esc(e[2])}</span></li>`)).join('')||'<li>لا أحداث بارزة هذه السنة، اضغط «جولة في المحطات».</li>';
+ draw();
+};
+const go=y=>{year=Math.max(Y0,Math.min(Y1,+y));render();};
+
+const STOPS=[...new Set(EV.map(e=>e[1]))].sort((a,b)=>a-b);
+yr.addEventListener('input',e=>{stop();go(e.target.value);});
+$('prev').onclick=()=>{stop();go(year-1);};$('next').onclick=()=>{stop();go(year+1);};
+$('eras').addEventListener('click',e=>{const b=e.target.closest('button');if(b){stop();go(ERAS[+b.dataset.i].a);}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){stop();go(b.dataset.y);}});
+document.addEventListener('keydown',e=>{if(e.target===yr)return;if(e.key==='ArrowLeft'){stop();go(year+1);}if(e.key==='ArrowRight'){stop();go(year-1);}});
+function stop(){if(!timer)return;clearInterval(timer);timer=null;$('play').textContent='▶ جولة في المحطات';}
+$('play').onclick=()=>{if(timer)return stop();
+ const nextStop=()=>{const n=STOPS.find(s=>s>year);if(n===undefined){stop();return;}go(n);};
+ if(year>=STOPS[STOPS.length-1])go(STOPS[0]);else nextStop();
+ $('play').textContent='❚❚ إيقاف الجولة';timer=setInterval(nextStop,2600);};
+
+const TH=[
+ ['«غُلبت الروم»','في نحو 614م يأخذ الفرس القدس، وتفرح قريش بهزيمة أهل الكتاب، فتنزل سورة الروم تعد بأن الروم سيغلبون في بضع سنين. بعدها بقليل يبدأ هرقل هجومه في عام الهجرة، وينتصر في نينوى سنة 627م.',[614,622,627]],
+ ['سنة الرسائل والملوك','في 628م يكتب النبي ﷺ إلى هرقل وكسرى والمقوقس والنجاشي. هرقل يسأل أبا سفيان عنه في الشام، وكسرى يمزق الكتاب، ثم يقتله ابنه في السنة نفسها، ويُسلم واليه على اليمن.',[628]],
+ ['إمبراطوريتان منهكتان','حرب الروم والفرس من 602م إلى 628م استنزفت الطرفين بشرياً ومالياً. بعد ثماني سنين فقط من نهايتها تقع اليرموك والقادسية، فيتغير وجه العالم القديم.',[602,628,636]],
+ ['الحبشة: من الفيل إلى الملجأ','سنة مولده ﷺ يخرج جيش من الحبشة لهدم الكعبة. وبعد 45 سنة يصبح ملك الحبشة الملجأ الآمن لأول المهاجرين المسلمين.',[570,615,630]],
+ ['الشرق الأقصى يصعد معاً','تقوم أسرة تانغ سنة 618م قبل الهجرة بأربع سنين، وتكبر الدولتان في الوقت نفسه حتى تصل أول سفارة عربية إلى بلاط تانغ سنة 651م. وتلتقي الدولتان بعد قرن في معركة طلاس (751م).',[618,622,651]]
+];
+
+$('threads').innerHTML=TH.map(t=>`<article class="th"><h3>${t[0]}</h3><p>${t[1]}</p><div class="yrs">${t[2].map(y=>`<button data-y="${y}">${AR(y)}م</button>`).join('')}</div></article>`).join('');
+const h=parseInt(location.hash.slice(1));go(h>=Y0&&h<=Y1?h:614);
+}
+</script>
+</body>
+</html>
